@@ -1,3 +1,29 @@
+# BarberXP v97 — indicações do Clube
+
+Aplique barberxp-indicacoes-v97.sql antes de publicar. Se ainda não instalou Retenção e Oportunidades, aplique os SQLs v95 e v96 antes da v97. Em Retenção → Indicadores do mês, informe quantas das novas assinaturas vieram de indicação. Inclua essas assinaturas no total uma única vez. Campos antigos permanecem em branco até serem preenchidos.
+
+---
+
+# BarberXP v96 — oportunidades de agendamento
+
+Execute `barberxp-oportunidades-v96.sql` depois da migração de retenção v95 (incluída no pacote). Publique a atualização e abra **Retenção → Oportunidades de agendamento**. Selecione unidade e mês para consultar. Registre a data e hora originalmente solicitadas, o tipo de cliente, o motivo e o resultado. Caso recupere uma oportunidade perdida, marque o registro como reagendado.
+
+O mês da lista segue a data solicitada, não a data de registro. A lista exibe até 100 registros recentes por unidade e mês. Gestores acessam sua unidade vinculada e o dono acessa ambas. Não são coletados nome nem telefone do cliente.
+
+---
+
+# BarberXP v95 — Retenção do Clube
+
+1. No Supabase, execute `barberxp-retencao-v95.sql`. Requer a estrutura de unidades da v92 já aplicada.
+2. Substitua os arquivos do projeto com este pacote e publique. Abra **Retenção** no menu como dono ou gestor.
+3. O dono vê todas as unidades. Para gestor ou recepção com perfil de gestor, vincule a conta à unidade em **Equipe**; o banco restringe leitura e gravação à unidade vinculada.
+
+Os números mensais são manuais, conferidos no CashBarber. Conte novas assinaturas efetivas e cancelamentos reais; não conte trocas de plano, duplicidades nem vendas não autorizadas. Inadimplência = assinaturas em atraso / base ativa informada. Sem base positiva, aparece um traço. Crescimento líquido = novas menos cancelamentos, sem incluir reativações. Metas do diagnóstico são referências, não projeções.
+
+A fila semanal é compartilhada por unidade, com etapas em 10/15/20/25 dias desde a última visita. O registro de contato marca a semana de segunda a domingo (São Paulo). Data de visita e observações podem ser atualizadas. Encerrar tira o cliente da fila sem apagar o registro. Não há mensagens automáticas, importação de clientes nem sincronização com o CashBarber.
+
+---
+
 # BarberXP v94 — edição de comissões e seleção de profissionais
 
 Atualização de interface sobre a v93. Não há SQL novo; permanece a estrutura da v92.
