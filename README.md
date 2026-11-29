@@ -476,3 +476,7 @@ Consulte HOMOLOGACAO-v100.md antes de instalar a migração e publicar.
 ## v101 — Tela inicial e navegação
 
 Sem SQL novo. Consulte HOMOLOGACAO-v101.md para testar e publicar o aplicativo.
+
+## v102 — Menu e gincana
+
+Sem SQL novo. Veja HOMOLOGACAO-v102.md.
