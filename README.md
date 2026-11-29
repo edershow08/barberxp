@@ -1,3 +1,9 @@
+# BarberXP v98 — candidato para homologação
+
+Veja HOMOLOGACAO-v98.md antes de instalar ou publicar.
+
+---
+
 # BarberXP v97 — indicações do Clube
 
 Aplique barberxp-indicacoes-v97.sql antes de publicar. Se ainda não instalou Retenção e Oportunidades, aplique os SQLs v95 e v96 antes da v97. Em Retenção → Indicadores do mês, informe quantas das novas assinaturas vieram de indicação. Inclua essas assinaturas no total uma única vez. Campos antigos permanecem em branco até serem preenchidos.
@@ -458,3 +464,11 @@ Não altere os segredos nem publique a chave VAPID privada no GitHub.
 Validação local de sintaxe e cenários de interface não substitui a execução
 do SQL no seu projeto. Após publicar, teste a foto em duas contas e a compra
 com um preço definido pelo dono. Confira saldo, XP e nome real nos relatórios.
+
+## v99 — Captação e campanhas
+
+Consulte HOMOLOGACAO-v99.md para aplicar a migração em teste e conferir o fluxo antes de publicar.
+
+## v100 — Ocorrências
+
+Consulte HOMOLOGACAO-v100.md antes de instalar a migração e publicar.
