@@ -472,3 +472,7 @@ Consulte HOMOLOGACAO-v99.md para aplicar a migração em teste e conferir o flux
 ## v100 — Ocorrências
 
 Consulte HOMOLOGACAO-v100.md antes de instalar a migração e publicar.
+
+## v101 — Tela inicial e navegação
+
+Sem SQL novo. Consulte HOMOLOGACAO-v101.md para testar e publicar o aplicativo.

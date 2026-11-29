@@ -575,7 +575,7 @@ missionSettings=function(){return '<article class="panel" style="margin-top:14px
 dashboard=function(){return v51TeamGoalPanel()+v51AutomaticSeasonPanel(true)+classicHero()+'<section class="dashboard-section">'+metrics()+'</section><section class="grid g3 dashboard-section"><div class="span2">'+weeklyEvolution()+'</div>'+history()+'</section><section class="grid g3 dashboard-section"><div class="span2">'+missions()+'</div>'+miniRanking()+'</section><section style="margin-top:14px">'+v49WeeklyPanel()+'</section>'};
 let v56MissionSignature='';
 async function loadV56Live(shouldRender=true){if(!currentUser)return;const result=await supabaseClient.from('app_configs').select('config_value,updated_at').eq('config_key','missions').maybeSingle();if(!result.error&&Array.isArray(result.data?.config_value)){const signature=String(result.data.updated_at||'')+JSON.stringify(result.data.config_value);if(signature!==v56MissionSignature){v56MissionSignature=signature;missionRules=result.data.config_value;if(shouldRender&&!['settings','store'].includes(view))render()}}}
-const showAppV56=showApp;showApp=function(){v51SelectedSeason=v51MonthKey();showAppV56();setTimeout(()=>{loadV51(true);loadV56Live(true)},3000)};
+const showAppV56=showApp;showApp=function(){v51SelectedSeason=v51MonthKey();showAppV56();setTimeout(()=>loadV56Live(true),3000)};
 setInterval(()=>{if(currentUser&&!document.hidden){loadV51(true);loadV56Live(true)}},30000);
 /* v57 — ocorrências liberadas com segurança para gestores */
 if(!managerNav.some(item=>item[0]==="incident")){const approvalIndex=managerNav.findIndex(item=>item[0]==="approvals");managerNav.splice(approvalIndex<0?4:approvalIndex+1,0,["incident","!","Ocorrências"])}
@@ -690,7 +690,7 @@ const saveRewardSettingsV70=saveRewardSettings;saveRewardSettings=async function
 let v71PaceMonth="",v71PaceUpdatedAt="";
 async function loadV71TeamPace(shouldRender=true){if(!currentUser||!canManageOperation())return;const month=v51MonthKey(),{data,error}=await supabaseClient.rpc("get_monthly_team_pace",{p_month:month});if(error){console.error("Falha ao atualizar ritmo mensal",error);return}const members=Array.isArray(data?.members)?data.members:[],monthActions=Array.isArray(data?.actions)?data.actions:[];if(members.length)v51SeasonMembers=members;v51SeasonActions=v51SeasonActions.filter(action=>v51MonthKey(new Date(action.created_at))!==month).concat(monthActions);v71PaceMonth=month;v71PaceUpdatedAt=data?.updated_at||new Date().toISOString();if(shouldRender&&["leader","manager","team"].includes(view))render()}
 const showAppV71=showApp;showApp=function(){showAppV71();setTimeout(()=>loadV71TeamPace(true),900)};
-setInterval(()=>{if(currentUser&&!document.hidden&&canManageOperation())loadV71TeamPace(true)},20000);
+setInterval(()=>{if(currentUser&&!document.hidden&&canManageOperation()&&view==="team")loadV71TeamPace(true)},20000);
 /* v72 — remove duplicação da recepção e impede a consulta antiga de apagar o ritmo */
 const v61ReceptionRankingV72=v61ReceptionRanking;v61ReceptionRanking=function(){return view==="store"?"":v61ReceptionRankingV72()};
 const loadV51V72=loadV51;loadV51=async function(shouldRender=true){await loadV51V72(false);if(canManageOperation())await loadV71TeamPace(false);if(shouldRender)render()};
@@ -755,7 +755,7 @@ const showAppV49=showApp;showApp=function(){showAppV49();setTimeout(()=>loadV49(
 const showAppV51=showApp;showApp=function(){showAppV51();setTimeout(()=>loadV51(true),2100)};
 const showAppV52=showApp;showApp=function(){showAppV52();setTimeout(()=>loadV52(true),2400)};
 const showAppV53=showApp;showApp=function(){showAppV53();setTimeout(()=>loadV53(true),2700)};
-setInterval(()=>{if(currentUser&&!document.hidden){loadV49(false);loadV51(false);loadV52(false);loadV53(false)}},60000);
+setInterval(()=>{if(currentUser&&!document.hidden){loadV49(false);loadV52(false);loadV53(false)}},60000);
 /* v78 — loja por perfil, medalhas históricas e missões semanais persistentes */
 function v78RemoveHtmlBlock(page,marker,tag="section"){const index=page.indexOf(marker);if(index<0)return page;const start=page.lastIndexOf('<'+tag,index),end=page.indexOf('</'+tag+'>',index);return start<0||end<0?page:page.slice(0,start)+page.slice(end+tag.length+3)}
 const storePageV78=storePage;storePage=function(){let page=storePageV78();if(role!=="leader"){const marker=page.indexOf('EDITÁVEL PELO DONO');if(marker>=0){const start=page.lastIndexOf('<div style="margin-top:18px">',marker),end=page.indexOf('</article></div>',marker);if(start>=0&&end>=0)page=page.slice(0,start)+page.slice(end+16)}}return page};
@@ -1476,6 +1476,90 @@ undoIncident=async function(id,person){
 const i100PriorRender=render;
 render=function(){const root=document.querySelector('.i100[open]'),key=String(currentUser?.id||'')+'|'+role+'|'+view;if(root?.dataset.i100Key===key){updateNotificationBell();return}i100PriorRender();document.querySelectorAll('.i100').forEach(e=>{e.dataset.i100Key=key;if(e.open&&!e.i100Data)i100Load(e)})};
 document.head.insertAdjacentHTML('beforeend','<style>.i100{margin-top:14px}.i100grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:10px;margin:10px 0}.i100 label{display:grid;gap:5px}.i100 input,.i100 select,.i100 textarea{width:100%;min-height:44px}.i100 button,.i100 summary{min-height:44px;margin:6px 0}.i100 summary{cursor:pointer;padding:8px 0}.i100row{padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px}</style>');
+
+/* v101: home by role, shared navigation and a single reusable Christmas read */
+const h101Home=()=>role==='leader'?'leader':role==='manager'?'manager':'dashboard';
+const h101Period={from:'2026-12-01',to:'2027-01-01'};
+const h101Cache=new Map(),h101Loads=new Map();
+const h101Rpc=n98Rpc;
+n98Rpc=async function(op,p={}){
+ const scope=String(currentUser?.id||'')+'|'+role;
+ if(op!=='read'&&op!=='units'){
+  const result=await h101Rpc(op,p);for(const key of h101Cache.keys())if(key.startsWith(scope+'|'))h101Cache.delete(key);return result;
+ }
+ const key=[scope,op,String(p.unit||''),p.from||'',p.to||'',p.person||''].join('|'),cached=h101Cache.get(key);
+ if(cached&&(cached.loading||Date.now()-cached.at<45000))return cached.promise;
+ if(h101Cache.size>=30)h101Cache.delete(h101Cache.keys().next().value);
+ const entry={loading:true,at:0};h101Cache.set(key,entry);
+ entry.promise=h101Rpc(op,p).then(data=>{entry.at=Date.now();entry.loading=false;return data},err=>{if(h101Cache.get(key)===entry)h101Cache.delete(key);throw err});return entry.promise;
+};
+function h101Once(name,fn,ttl){
+ const user=String(currentUser?.id||''),key=[name,user,role,v51MonthKey()].join('|'),old=h101Loads.get(key);
+ if(old?.busy){old.rerender||=!!fn.render;return old.promise}
+ if(fn.render&&old&&Date.now()-old.at<ttl)return Promise.resolve();
+ if(h101Loads.size>=24)h101Loads.delete(h101Loads.keys().next().value);
+ const entry={busy:true,at:0,rerender:!!fn.render};h101Loads.set(key,entry);
+ entry.promise=Promise.resolve().then(fn.run).then(()=>{entry.at=Date.now();if(entry.rerender&&String(currentUser?.id||'')===user&&[h101Home(),'team','seasons','ranking','campaign'].includes(view))render()}).finally(()=>{entry.busy=false});
+ return entry.promise;
+}
+const h101V51=loadV51,h101V64=loadV64Goal,h101V71=loadV71TeamPace;
+loadV51=function(redraw=true){return h101Once('season',{run:()=>h101V51(false),render:redraw},55000)};
+loadV64Goal=function(redraw=true){return h101Once('goal',{run:()=>h101V64(false),render:redraw},35000)};
+loadV71TeamPace=function(redraw=true){return h101Once('pace',{run:()=>h101V71(false),render:redraw},35000)};
+const h101Links={dashboard:[['register','Registrar ação'],['ranking','Ranking'],['store','Loja de prêmios']],manager:[['sales','Registrar venda'],['commercial','Registrar captação'],['retention','Registrar oportunidade']],leader:[['approvals','Revisar aprovações'],['team','Acompanhar equipe'],['commercial','Ver captação'],['retention','Ver retenção']]};
+function h101Actions(links){return links.map(([key,label])=>'<button class="secondary-btn" type="button" data-go="'+key+'">'+label+'</button>').join('')}
+function h101Top(){
+ const label=role==='leader'?'Painel de gestão':role==='manager'?'Painel da recepção e gestão':'Meu desempenho';
+ const cards=role==='barber'?[['Pontos',state.points],['XP',state.xp]]:role==='manager'?[['Meus pontos',state.points],['Ações aguardando aprovação',pendingActions.length]]:[['Ações aguardando aprovação',pendingActions.length],['Barbeiros ativos',teamMembers.filter(x=>x.active&&x.role==='barber').length]];
+ return '<section class="panel h101Top"><span class="eyebrow">BARBERXP · VISÃO GERAL</span><h2>'+label+'</h2><div class="h101Grid">'+cards.map(([k,v])=>'<div class="h101Card"><small>'+k+'</small><strong>'+esc(String(v??'—'))+'</strong></div>').join('')+'</div><div class="h101Actions">'+h101Actions(h101Links[h101Home()])+'</div></section><section class="panel h101Natal"><div class="h101Head"><div><span class="eyebrow">1 A 31 DE DEZEMBRO</span><h3>Gincana de Natal</h3></div><button type="button" class="secondary-btn" data-go="natal">Abrir gincana</button></div><div class="h101Result" aria-live="polite">Carregando a gincana…</div></section>';
+}
+function h101Summary(data,kind){
+ const tiers=[...(data.pool||[])].sort((a,b)=>Number(a.tier)-Number(b.tier)),revenue=Number(data.pool_revenue||0),next=tiers.find(t=>Number(t.target)>revenue);
+ const card=(title,v)=>'<div class="h101Card"><small>'+title+'</small><strong>'+v+'</strong></div>';
+ const pool=card('Cofre coletivo · Castelo + Belize',next?'Faltam '+n98Money(Number(next.target)-revenue):tiers.length?'Todas as faixas alcançadas':'Sem faixas configuradas');
+ const own=(data.goals||[]).filter(g=>g.actor===data.me),earned=(data.earned||[]).filter(g=>g.actor===data.me);
+ if(kind==='barber'){
+  const map=new Map();
+  for(const g of own){const k=[g.unit,g.kind].join('|'),list=map.get(k)||[];list.push(g);map.set(k,list)}
+  const progress=[...map.values()].map(list=>{list.sort((a,b)=>Number(a.tier)-Number(b.tier));const g=list.find(t=>Number(t.progress)<Number(t.target))||list.at(-1),left=Math.max(0,Number(g.target)-Number(g.progress));return card(esc(n98Kinds[g.kind]||g.kind)+' · '+esc(n98Tiers[g.tier]||''),left?'Faltam '+n98Value(g.kind,left):'Meta conquistada')}).join('');
+  return '<div class="h101Grid">'+pool+card('Meu prêmio individual',n98Money(earned.reduce((n,g)=>n+Number(g.reward||0),0)))+(progress||card('Meus desafios','Nenhum cadastrado'))+'</div>';
+ }
+ const pending=(data.events||[]).filter(e=>e.state==='pendente');
+ const tally=kind==='manager'?pending.filter(e=>e.actor===data.me).length:pending.length;
+ const wins=new Set((data.earned||[]).map(g=>g.actor)).size;
+ return '<div class="h101Grid">'+pool+card(kind==='manager'?'Meus lançamentos pendentes':'Lançamentos pendentes na gincana',tally>=200?'200+':tally)+card(kind==='manager'?'Contatos feitos na unidade':'Contatos feitos em dezembro',Number(data.contacted||0))+(kind==='leader'?card('Colaboradores com desafio conquistado',wins):'')+'</div>';
+}
+async function h101Populate(box){
+ const who=String(currentUser?.id||''),kind=role;if(!who||box.h101Busy)return;box.h101Busy=true;
+ try{
+ const data=await n98Rpc('read',{...h101Period,person:isOwner()&&kind==='barber'?who:''});
+ if(!box.isConnected||String(currentUser?.id||'')!==who||role!==kind)return;
+ box.innerHTML=h101Summary(data,kind);
+ }catch(err){if(box.isConnected){box.innerHTML='<p>'+esc(err.message||'A gincana não carregou.')+'</p><button class="secondary-btn" type="button">Tentar novamente</button>';box.querySelector('button').onclick=()=>h101Populate(box)}}
+ finally{box.h101Busy=false}
+}
+const h101Dash=dashboard,h101Manager=managerPage,h101Owner=ownerPage;
+dashboard=function(){return h101Top()+h101Dash()};
+managerPage=function(){const goal=v51TeamGoalPanel(),old=h101Manager();return h101Top()+goal+'<details class="panel h101More"><summary>Ver operação detalhada</summary>'+(goal?old.replace(goal,''):old)+'</details>'};
+ownerPage=function(){return h101Top()+h101Owner()};
+function h101Nav(){
+ const nav=document.querySelector('#nav');if(!nav||nav.querySelector('.h101Nav'))return;
+ const moreKeys=new Set(['retention','natal','commercial','campaign','ai','settings','community','seasons']);
+ const buttons=[...nav.querySelectorAll(':scope > button[data-view]')].filter(x=>moreKeys.has(x.dataset.view));if(!buttons.length)return;
+ const menu=document.createElement('details');menu.className='h101Nav';const summary=document.createElement('summary');summary.textContent='Mais ferramentas';menu.append(summary);
+ const open=buttons.some(b=>b.dataset.view===view);menu.open=open;buttons.forEach(b=>menu.append(b));nav.append(menu);
+}
+const h101Render=render;
+render=function(){
+ const before=document.querySelector('.h101More'),wasOpen=before?.open,previous=document.querySelector('.h101Result');
+ const scope=String(currentUser?.id||'')+'|'+role;h101Render();h101Nav();
+ const more=document.querySelector('.h101More');if(more&&wasOpen)more.open=true;
+ let box=document.querySelector('.h101Result');
+ if(box&&previous&&box!==previous&&previous.h101Scope===scope){box.replaceWith(previous);box=previous}
+ if(box){box.h101Scope=scope;if(!box.h101Checked||Date.now()-box.h101Checked>=45000){box.h101Checked=Date.now();h101Populate(box)}}
+ const version=document.getElementById('v87Version');if(version)version.textContent='BarberXP v101';document.body.dataset.barberxpVersion='101';
+};
+document.head.insertAdjacentHTML('beforeend','<style>.h101Top,.h101Natal{margin-bottom:14px}.h101Grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:10px;margin:12px 0}.h101Card{display:grid;gap:6px;padding:12px;border:1px solid var(--line);border-radius:12px}.h101Card strong{font-size:16px}.h101Actions{display:flex;flex-wrap:wrap;gap:8px}.h101Actions button,.h101Head button,.h101More summary,.h101Nav summary{min-height:44px}.h101Head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.h101Nav summary,.h101More summary{cursor:pointer;padding:12px;font-weight:700}.h101Nav .nav{width:100%}.h101Nav:not([open]) .nav{display:none}</style>');
 
 </script>
 </script>
