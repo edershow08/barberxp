@@ -480,3 +480,7 @@ Sem SQL novo. Consulte HOMOLOGACAO-v101.md para testar e publicar o aplicativo.
 ## v102 — Menu e gincana
 
 Sem SQL novo. Veja HOMOLOGACAO-v102.md.
+
+## V103 — Gestão Inteligente Edershow
+
+Valide a migração barberxp-gestao-inteligente-v103.sql e siga HOMOLOGACAO-v103-GESTAO.md.
