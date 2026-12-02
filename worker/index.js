@@ -1670,17 +1670,16 @@ function bxRegisterForm(root){
  const d=bxDraft??={customer:'',plan:'',items:[],group:crypto.randomUUID()};
  const plans=bxCatalog.plans||[];
  const counts=key=>{const a=actions.find(a=>a.key===key);return a?'+'+actionPointsForRole(a,role==='manager'?'manager':'barber')+' pts · +'+(Number(a.xp)||0)+' XP':''};
- root.querySelector('[data-bx-body]').innerHTML='<form data-bx-op="register"><fieldset class="bxTypes"><legend>Tipo de cliente</legend><label><input type="radio" name="customer" value="regular" required '+(d.customer==='regular'?'checked':'')+'> Avulso</label><label><input type="radio" name="customer" value="subscriber" '+(d.customer==='subscriber'?'checked':'')+'> Assinante</label></fieldset><label data-bx-plan '+(d.customer==='subscriber'?'':'hidden')+'>Plano<select name="plan">'+c99Options(plans.map(a=>[a.id,a.label]),'Selecione o plano')+'</select></label>'+
+ root.querySelector('[data-bx-body]').innerHTML='<form data-bx-op="register"><fieldset class="bxTypes"><legend>Tipo de cliente</legend><label><input type="radio" name="customer" value="regular" required '+(d.customer==='regular'?'checked':'')+'> Avulso</label><label><input type="radio" name="customer" value="subscriber" '+(d.customer==='subscriber'?'checked':'')+'> Assinante</label></fieldset>'+
  bxGroups.filter(([id])=>role!=='manager'||id==='extras').map(([id,label])=>'<details class="bxCat" '+(d.items.some(k=>bxCatalog.services.some(s=>s.id===k&&s.category===id))?'open':'')+'><summary>'+label+'</summary>'+bxCatalog.services.filter(s=>s.category===id).map(s=>'<label class="bxOption"><span><input type="checkbox" name="items" value="'+esc(s.id)+'" '+(d.items.includes(s.id)?'checked':'')+'> '+esc(s.label)+'</span><small>'+esc(counts(id))+'</small></label>').join('')+'</details>').join('')+
  '<button type="submit" class="primary">Enviar para aprovação</button></form>';
- root.querySelector('select[name=plan]').value=d.plan;
- root.querySelector('select[name=plan]').required=d.customer==='subscriber';
+
  if(!bxCatalog.unit)bxMsg(root,'Sua conta precisa estar vinculada a uma unidade.');
 }
 function bxGroupsOf(rows){const out=new Map();for(const row of rows){const list=out.get(row.group_id)||[];list.push(row);out.set(row.group_id,list)}return [...out.values()]}
 function bxApprovalCard(rows){
  const a=rows[0];return '<form data-bx-op="review" class="bxRow"><input type="hidden" name="group" value="'+esc(a.group_id)+'"><h4>'+esc(a.full_name||'Profissional')+' · '+esc(a.unit||'Unidade não identificada')+'</h4><p>'+esc(formatDateTimeSP(a.created_at))+' · '+(a.metadata.customer==='subscriber'?'Assinante · '+esc(a.metadata.plan||''):'Avulso')+'</p>'+
- rows.map(x=>'<div class="bxOption"><span>'+esc(x.action_label)+'</span>'+(x.covered?'<strong>Incluso no plano</strong>':x.metadata.variable?'<label>Valor bruto <input type="number" min="0" max="1000000" step=".01" inputmode="decimal" data-bx-price="'+esc(String(x.id))+'" required></label>':'<strong>'+bxMoney(x.total)+'</strong>')+'</div>').join('')+
+ rows.map(x=>'<div class="bxOption"><span>'+esc(x.action_label)+'</span>'+(x.metadata.coverage_pending?'<label> Cobertura <select required data-bx-coverage="'+esc(String(x.id))+'"><option value="">Confirmar</option><option value="included">Incluso no plano</option><option value="charged">Cobrado à parte</option></select></label>'+(x.metadata.variable?'<label>Valor bruto (se cobrado) <input type="number" min="0" max="1000000" step=".01" data-bx-price="'+esc(String(x.id))+'"></label>':'<strong>'+bxMoney(x.total)+'</strong>'):x.covered?'<strong>Incluso no plano</strong>':x.metadata.variable?'<label>Valor bruto <input type="number" min="0" max="1000000" step=".01" inputmode="decimal" data-bx-price="'+esc(String(x.id))+'" required></label>':'<strong>'+bxMoney(x.total)+'</strong>')+'</div>').join('')+
  '<button class="primary" type="submit" value="approved">Aprovar atendimento</button> <button class="secondary-btn" type="submit" value="rejected" formnovalidate>Recusar</button></form>';
 }
 function bxApprovalPage(base){
@@ -1729,14 +1728,14 @@ async function bxMount(root){
 document.addEventListener('change',e=>{
  const f=e.target.closest('[data-bx-op=register]');if(!f||!bxDraft)return;
  const data=new FormData(f);bxDraft.customer=data.get('customer')||'';bxDraft.plan=data.get('plan')||'';bxDraft.items=data.getAll('items');
- f.querySelector('[data-bx-plan]').hidden=bxDraft.customer!=='subscriber';f.elements.plan.required=bxDraft.customer==='subscriber';
+
 });
 document.addEventListener('submit',async e=>{
  const form=e.target,op=form.dataset.bxOp;if(!op)return;e.preventDefault();const root=form.closest('[data-bx]');if(root.dataset.bxBusy)return;
  if(op==='undo'&&!confirm('Estornar todo este atendimento?'))return;
  const fd=new FormData(form),p=Object.fromEntries(fd);
  if(op==='register'){p.items=fd.getAll('items');p.group=bxDraft.group;if(!p.items.length){bxMsg(root,'Selecione ao menos um serviço.');return}}
- if(op==='review'){p.decision=e.submitter?.value||'approved';p.prices=Object.fromEntries([...form.querySelectorAll('[data-bx-price]')].map(x=>[x.dataset.bxPrice,x.value]))}
+ if(op==='review'){p.decision=e.submitter?.value||'approved';p.coverage=Object.fromEntries([...form.querySelectorAll('[data-bx-coverage]')].map(x=>[x.dataset.bxCoverage,x.value]));p.prices=Object.fromEntries([...form.querySelectorAll('[data-bx-price]')].map(x=>[x.dataset.bxPrice,x.value]))}
  if(op==='plan')p.coverage=fd.getAll('coverage');
  root.dataset.bxBusy='true';bxMsg(root,'Salvando…');
  try{
