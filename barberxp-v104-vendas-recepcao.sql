@@ -1,0 +1,30 @@
+begin;
+do $patch$
+declare f text; old text; new text;
+begin
+ select pg_get_functiondef('public.bx103(text,jsonb)'::regprocedure) into f;
+ old:=$a$  if actor.role='manager' then raise exception 'Atendimentos são registrados pelo profissional';end if;
+$a$; new:=$b$$b$;
+ if strpos(f,old)=0 then raise exception 'bx103 diferente da versão esperada; nenhuma alteração aplicada'; end if;
+ f:=replace(f,old,new);
+ old:=$a$   if not found then raise exception 'Serviço desconhecido';end if;$a$; new:=$b$   if not found then raise exception 'Serviço desconhecido';end if;
+   if actor.role='manager' and sv.category<>'extras' then raise exception 'Recepção registra somente vendas de extras';end if;$b$;
+ if strpos(f,old)=0 then raise exception 'bx103 diferente da versão esperada; nenhuma alteração aplicada'; end if;
+ f:=replace(f,old,new);
+ old:=$a$overrides->'barber'->>sv.category$a$; new:=$b$overrides->(case when actor.role='manager' then 'manager' else 'barber' end)->>sv.category$b$;
+ if strpos(f,old)=0 then raise exception 'bx103 diferente da versão esperada; nenhuma alteração aplicada'; end if;
+ f:=replace(f,old,new);
+ old:=$a$values(me,sv.category,sv.label,xp,score$a$; new:=$b$values(me,sv.category,case when actor.role='manager' then 'Venda de extra · '||sv.label else sv.label end,xp,score$b$;
+ if strpos(f,old)=0 then raise exception 'bx103 diferente da versão esperada; nenhuma alteração aplicada'; end if;
+ f:=replace(f,old,new);
+ old:=$a$'plan',pl.label)$a$; new:=$b$'plan',pl.label,'reception_sale',actor.role='manager')$b$;
+ if strpos(f,old)=0 then raise exception 'bx103 diferente da versão esperada; nenhuma alteração aplicada'; end if;
+ f:=replace(f,old,new);
+ execute f;
+ select pg_get_functiondef('public.natal98(text,jsonb)'::regprocedure) into f;
+ old:=$a$sum(case when b.action_id is not null then$a$; new:=$b$sum(case when coalesce(a.metadata->>'reception_sale','false')='true' then 0 when b.action_id is not null then$b$;
+ if strpos(f,old)=0 then raise exception 'Cofre diferente da versão esperada; nenhuma alteração aplicada'; end if;
+ execute replace(f,old,new);
+end $patch$;
+notify pgrst,'reload schema';
+commit;

@@ -1662,14 +1662,16 @@ registerPage=function(){
  old.content.querySelectorAll('.register').forEach(btn=>{const k=btn.dataset.action||btn.dataset.key||btn.getAttribute('data-register');if(bxGroups.some(([key])=>key===k))(btn.closest('.action,.action-card')||btn).remove()});
  return bxBlock('register','<span class="eyebrow">REGISTROS</span><h2>Registrar atendimento</h2>'+bxSlots())+'<details class="panel bx103"><summary>Outros registros e histórico</summary>'+old.innerHTML+'</details>';
 };
+const bxReceptionSales=managerSalesPage;
+managerSalesPage=function(){const t=document.createElement('template');t.innerHTML=bxReceptionSales();t.content.querySelectorAll('.register[data-key=extras],.register[data-key=produtos]').forEach(b=>b.closest('article')?.remove());return bxBlock('register','<h2>Venda de serviço extra</h2><p>Reconhecimento da venda. O faturamento entra somente pelo serviço executado pelo barbeiro.</p>'+bxSlots())+'<section class="panel"><h3>Venda de produto</h3><button type="button" class="primary register" data-key="produtos">Selecionar cliente e produto</button></section>'+t.innerHTML};
 const bxOldAction=register;
-register=function(key,...rest){if(bxGroups.some(([id])=>id===key)&&role==='barber'){view='register';render();document.querySelector('[data-bx=register]')?.scrollIntoView();return}return bxOldAction(key,...rest)};
+register=function(key,...rest){if(key==='extras'&&role==='manager'){view='sales';render();document.querySelector('[data-bx=register]')?.scrollIntoView();return}if(bxGroups.some(([id])=>id===key)&&role==='barber'){view='register';render();document.querySelector('[data-bx=register]')?.scrollIntoView();return}return bxOldAction(key,...rest)};
 function bxRegisterForm(root){
  const d=bxDraft??={customer:'',plan:'',items:[],group:crypto.randomUUID()};
  const plans=bxCatalog.plans||[];
- const counts=key=>{const a=actions.find(a=>a.key===key);return a?'+'+actionPointsForRole(a,'barber')+' pts · +'+(Number(a.xp)||0)+' XP':''};
+ const counts=key=>{const a=actions.find(a=>a.key===key);return a?'+'+actionPointsForRole(a,role==='manager'?'manager':'barber')+' pts · +'+(Number(a.xp)||0)+' XP':''};
  root.querySelector('[data-bx-body]').innerHTML='<form data-bx-op="register"><fieldset class="bxTypes"><legend>Tipo de cliente</legend><label><input type="radio" name="customer" value="regular" required '+(d.customer==='regular'?'checked':'')+'> Avulso</label><label><input type="radio" name="customer" value="subscriber" '+(d.customer==='subscriber'?'checked':'')+'> Assinante</label></fieldset><label data-bx-plan '+(d.customer==='subscriber'?'':'hidden')+'>Plano<select name="plan">'+c99Options(plans.map(a=>[a.id,a.label]),'Selecione o plano')+'</select></label>'+
- bxGroups.map(([id,label])=>'<details class="bxCat" '+(d.items.some(k=>bxCatalog.services.some(s=>s.id===k&&s.category===id))?'open':'')+'><summary>'+label+'</summary>'+bxCatalog.services.filter(s=>s.category===id).map(s=>'<label class="bxOption"><span><input type="checkbox" name="items" value="'+esc(s.id)+'" '+(d.items.includes(s.id)?'checked':'')+'> '+esc(s.label)+'</span><small>'+esc(counts(id))+'</small></label>').join('')+'</details>').join('')+
+ bxGroups.filter(([id])=>role!=='manager'||id==='extras').map(([id,label])=>'<details class="bxCat" '+(d.items.some(k=>bxCatalog.services.some(s=>s.id===k&&s.category===id))?'open':'')+'><summary>'+label+'</summary>'+bxCatalog.services.filter(s=>s.category===id).map(s=>'<label class="bxOption"><span><input type="checkbox" name="items" value="'+esc(s.id)+'" '+(d.items.includes(s.id)?'checked':'')+'> '+esc(s.label)+'</span><small>'+esc(counts(id))+'</small></label>').join('')+'</details>').join('')+
  '<button type="submit" class="primary">Enviar para aprovação</button></form>';
  root.querySelector('select[name=plan]').value=d.plan;
  root.querySelector('select[name=plan]').required=d.customer==='subscriber';
@@ -1709,7 +1711,7 @@ function bxRulesForm(root){
  '<details><summary>Promoções por serviço</summary>'+form('promo',c99Select('service','Serviço',serviceOptions)+c99Input('starts','Início','date','required')+c99Input('ends','Fim','date','required')+c99Input('discount','Desconto (%)','number',pct))+(d.promos||[]).map(x=>'<p>'+esc((services.find(s=>s.id===x.service)?.label||x.service)+' · '+x.starts+' a '+x.ends+' · '+x.discount+'%')+'</p>').join('')+'</details>';
 }
 function bxReportBody(root,rows){
- const subtotal=rows.reduce((acc,x)=>acc+Number(x.total||0),0),covered=rows.filter(x=>x.covered).length;
+ const subtotal=rows.reduce((acc,x)=>acc+(x.metadata?.reception_sale?0:Number(x.total||0)),0),covered=rows.filter(x=>x.covered).length;
  root.querySelector('[data-bx-body]').innerHTML='<p><strong>Receita de serviços: '+bxMoney(subtotal)+'</strong> · '+covered+' serviços inclusos sem cobrança</p>'+
  (bxGroupsOf(rows).map(g=>{const a=g[0];return '<details class="bxRow"><summary>'+esc(a.full_name||'Profissional')+' · '+esc(a.unit||'')+' · '+esc(formatDateTimeSP(a.created_at))+'</summary>'+g.map(x=>'<p>'+esc(x.action_label)+' — '+(x.covered?'Incluso no plano':bxMoney(x.total))+'</p>').join('')+(role==='leader'?'<form data-bx-op="undo"><input type="hidden" name="group" value="'+esc(a.group_id)+'"><button class="secondary-btn">Estornar atendimento</button></form>':'')+'</details>'}).join('')||'<p>Nenhum atendimento aprovado no período.</p>');
 }
@@ -1740,7 +1742,7 @@ document.addEventListener('submit',async e=>{
  try{
  const result=await bxRpc(op,p);
  if(op==='report'){bxReport={key:p.from+'|'+p.to,rows:result};bxReportBody(root,result)}
- else if(op==='register'){bxDraft=null;bxRegisterForm(root);toast('Atendimento enviado para aprovação.');notifyOperationTeam(currentUser.id,'pending','Atendimento para conferir',(currentProfile?.full_name||'Colaborador')+' enviou um atendimento.',{view:'approvals'}).catch(()=>{})}
+ else if(op==='register'){bxDraft=null;bxRegisterForm(root);toast(role==='manager'?'Venda enviada para aprovação.':'Atendimento enviado para aprovação.');notifyOperationTeam(currentUser.id,'pending','Atendimento para conferir',(currentProfile?.full_name||'Colaborador')+' enviou um atendimento.',{view:'approvals'}).catch(()=>{})}
  else if(op==='review'){bxPending=null;bxReport=null;delete root.dataset.bxBusy;document.activeElement?.blur();await loadManagerData();await v81LoadRanking(v51MonthKey(),false);render();toast('Conferência registrada.')}
  else if(op==='undo'){bxReport=null;delete root.dataset.bxLoaded;await bxMount(root);toast('Atendimento estornado.')}
  else{bxRules=await bxRpc('rules');bxCatalog=null;const opened=[...root.querySelectorAll('details')].map(x=>x.open);bxRulesForm(root);root.querySelectorAll('details').forEach((x,i)=>{x.open=!!opened[i]});toast('Configuração salva.')}
