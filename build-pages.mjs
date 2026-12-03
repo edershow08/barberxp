@@ -54,4 +54,5 @@ try {
     await writeFile(path.join(dist, 'manifest.webmanifest'), JSON.stringify(manifest));
   }
 }
+await writeFile(path.join(dist, '_headers'), '/\n  Cache-Control: no-cache, must-revalidate\n/index.html\n  Cache-Control: no-cache, must-revalidate\n/sw.js\n  Cache-Control: no-cache, must-revalidate\n/manifest.webmanifest\n  Cache-Control: no-cache, must-revalidate\n');
 console.log('BarberXP publicado em dist com Service Worker.');
