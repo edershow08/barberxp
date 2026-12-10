@@ -6,11 +6,11 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 const source = await readFile(path.join(root, 'worker/index.js'), 'utf8');
 const marker = '`;\n\nconst DEFAULT_MISSION_RULES';
 const end = source.indexOf(marker);
-if (!source.startsWith('const html = `') || end < 0) {
+if (!source.startsWith('const html = String.raw`') || end < 0) {
   throw new Error('Não foi possível localizar o HTML do BarberXP.');
 }
 // A versão Pages usa o HTML extraído literalmente, incluindo escapes dos scripts.
-const html = source.slice('const html = `'.length, end)
+const html = source.slice('const html = String.raw`'.length, end)
   .replaceAll('__USER_EMAIL__', 'edershow08@gmail.com')
   .replaceAll('__IS_LEADER__', 'true');
 const dist = path.join(root, 'dist');
